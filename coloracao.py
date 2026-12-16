@@ -315,6 +315,51 @@ def gerar_tabuleiro(n_pistas):
     return [completo[v] if v in manter else 0 for v in range(NV)]
 
 
+def gerar_tabuleiro_unico(n_pistas, tempo_max=4.0):
+    """
+    Tabuleiro com SOLUÇÃO ÚNICA. Parte de uma coloração completa e vai apagando células
+    em ordem aleatória, mantendo cada apagamento só se o tabuleiro continuar com uma única
+    solução. Devolve (pistas, quantidade_real, unica). Se não for possível chegar a
+    `n_pistas` dentro do tempo, devolve o menor tabuleiro obtido (quantidade_real > n_pistas).
+    """
+    fim = time.perf_counter() + tempo_max
+    melhor = None
+    while True:
+        pistas = gerar_solucao_completa()
+        qtd = NV
+        for v in random.sample(range(NV), NV):
+            if qtd <= n_pistas or time.perf_counter() > fim:
+                break
+            guardado, pistas[v] = pistas[v], 0
+            if contar_solucoes(pistas, 2, 100_000) == 1:
+                qtd -= 1
+            else:
+                pistas[v] = guardado
+        if qtd <= n_pistas:
+            return pistas, qtd, True
+        if melhor is None or qtd < melhor[1]:
+            melhor = (list(pistas), qtd, True)
+        if time.perf_counter() > fim:
+            return melhor
+
+
+def dica(valores, preferida=None):
+    """
+    Sugere uma célula. Usa a `preferida` (se estiver vazia) ou o vértice que o DSATUR
+    escolheria agora: o mais restrito. Devolve dict, ou um texto de erro.
+    """
+    if conflitos(valores):
+        return "conflito"
+    r = resolver(valores, "dsatur_bt", limite_tempo=3)
+    if not r.ok:
+        return "tempo" if r.status.startswith("Tempo") else "sem_solucao"
+    b = DSATUR(valores)
+    v = preferida if preferida is not None and not valores[preferida] else b.escolher()
+    if v is None:
+        return "completo"
+    return {"cell": v, "value": r.cores[v], "restr": POP[b.dom[v]]}
+
+
 # --------------------------------------------------------------------------- #
 #  Validação
 # --------------------------------------------------------------------------- #
