@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f5f7; --surface:#fff; --surface-2:#eef0f3; --line:#dadee5; --grid:#b9c0cc; --box:#161a22;
+  --ink:#161a22; --ink-2:#4a5262; --ink-3:#7b8494; --accent:#2540d9; --on-accent:#fff;
+  --user:#2540d9; --algo:#0b7a6b; --err:#c62828; --err-soft:#fbe4e4;
+  --peer:#eef1f7; --same:#d5ddfa; --sel:#bccaf9; --novo:#e0a800;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1218; --surface:#171b23; --surface-2:#1e232d; --line:#2b313d; --grid:#464f60; --box:#cfd5e0;
+  --ink:#eceff4; --ink-2:#aab3c2; --ink-3:#7b8596; --accent:#8da2ff; --on-accent:#0f1218;
+  --user:#8da2ff; --algo:#4fd1b9; --err:#ff8080; --err-soft:#3b2024;
+  --peer:#1d2330; --same:#2b3766; --sel:#33427d; --novo:#f0be2a;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;color:var(--ink);
+  font:400 15px/1.45 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+#app{max-width:1060px;margin:0 auto;padding:2px 2px 28px}
+
+/* topo */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 0 10px}
+.brand svg{width:30px;height:30px}
+.brand b{display:block;font-weight:600;font-size:17px;letter-spacing:-.01em;line-height:1.15}
+.brand span{display:block;font-size:12.5px;color:var(--ink-3)}
+nav{display:flex;gap:2px;overflow-x:auto;max-width:100%}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 12px;color:var(--ink-2);white-space:nowrap;margin-bottom:-1px}
+nav button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:500}
+
+/* jogo */
+.jogo{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.aviso{margin-top:-2px}
+@media(min-width:860px){.jogo{grid-template-columns:minmax(0,560px) minmax(300px,1fr);gap:32px;align-items:start}}
+.status{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px;font-size:13.5px;color:var(--ink-2)}
+.status .grow{flex:1}
+.status b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.tempo{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 8px 4px 10px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tempo button{background:none;border:0;padding:2px;display:flex;color:var(--ink-2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:500}
+.btn:hover:not(:disabled){border-color:var(--grid)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.block{width:100%}
+.aviso{font-size:13.5px;color:var(--ink-2);min-height:20px;margin:0 0 8px}
+.aviso.forte{color:var(--ink)}
+
+.boardwrap{position:relative}
+.board{container-type:inline-size;width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);border:2px solid var(--box);background:var(--surface);user-select:none;-webkit-user-select:none}
+.c{position:relative;display:flex;align-items:center;justify-content:center;background:var(--surface);
+  border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);cursor:pointer;
+  font-size:clamp(18px,6.2vw,34px);font-weight:500;font-variant-numeric:tabular-nums;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.c.rx{border-right:2px solid var(--box)} .c.by{border-bottom:2px solid var(--box)}
+.c.cx{border-right:0} .c.cy{border-bottom:0}
+.c.clue{color:var(--ink);font-weight:600}
+.c.user{color:var(--user)}
+.c.algo{color:var(--algo);font-weight:600}
+.c.peer{background:var(--peer)} .c.same{background:var(--same)}
+.c.sel{background:var(--sel);box-shadow:inset 0 0 0 2px var(--accent)}
+.c.err.user,.c.err.algo{color:var(--err);background:var(--err-soft)}
+.c.novo{box-shadow:inset 0 0 0 3px var(--novo)}
+.c.cor{color:#161a22}
+.c.cor.clue{box-shadow:inset 0 0 0 2px #161a22}
+.c.cor.sel{box-shadow:inset 0 0 0 3px var(--accent)}
+.c.cor.novo{box-shadow:inset 0 0 0 3px var(--novo)}
+.nt{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  font-size:clamp(7px,2.6vw,13px);font-weight:500;color:var(--ink-2);padding:1px}
+@supports (font-size:1cqw){.c{font-size:calc(100cqw/9*.56)}.nt{font-size:calc(100cqw/9*.24)}}
+.nt i{font-style:normal;display:flex;align-items:center;justify-content:center}
+.pausa{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:var(--surface);border:2px solid var(--box);color:var(--ink-2)}
+.pausa.on{display:flex}
+.board.p .c{color:transparent!important}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;font-size:12.5px;color:var(--ink-3)}
+.leg b{font-weight:600}
+
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:14px}
+.pad button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0 4px;border:1px solid var(--line);background:var(--surface);border-radius:8px;
+  font-size:clamp(20px,5.6vw,27px);font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums;min-height:58px}
+.pad button small{font-size:10.5px;color:var(--ink-3);font-weight:400;margin-top:2px}
+.pad button:active:not(:disabled){background:var(--sel)}
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px}
+.tools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:12.5px;color:var(--ink-2)}
+.tools button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.opts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13.5px;color:var(--ink-2)}
+.opts label{display:flex;align-items:center;gap:7px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0}
+input[type=range]{accent-color:var(--accent);width:100%;margin:6px 0}
+
+.panel{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.panel h3{margin:0 0 10px;font-size:14.5px;font-weight:600}
+.panel p{margin:6px 0;font-size:13.5px;color:var(--ink-2)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{flex:1;background:none;border:0;padding:8px 6px;font-size:13px;color:var(--ink-2);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--surface)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--ink-2)}
+.chips button.on{border-color:var(--accent);color:var(--accent);background:transparent;font-weight:500}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px}
+.row b{font-variant-numeric:tabular-nums;font-weight:600}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 6px}
+.nums div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface-2)}
+.nums small{display:block;font-size:12px;color:var(--ink-3)}
+.nums b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.ok{color:var(--algo)} .bad{color:var(--err)}
+.player{display:flex;align-items:center;gap:10px;margin-top:12px}
+.player .btn{padding:8px 10px}
+.player select{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 8px;font:inherit;font-size:13px}
+.banner{border:1px solid var(--algo);background:var(--surface);border-radius:10px;padding:12px 14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner b{font-weight:600}
+
+/* grafo */
+.grafo{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.grafo{grid-template-columns:minmax(0,640px) minmax(260px,1fr);gap:28px;align-items:start}}
+#gsvg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.nd{cursor:pointer;transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+.nd .main{stroke:var(--grid);stroke-width:1;transition:r .3s}
+.nd text{text-anchor:middle;dominant-baseline:central;font-weight:600;pointer-events:none}
+.nd.pista .main{stroke:var(--ink);stroke-width:2.6}
+.nd .halo{fill:none;stroke-width:0;transition:r .3s}
+.nd .halo.viz{stroke:var(--accent);stroke-width:2.4}
+.nd .halo.sel{stroke:var(--accent);stroke-width:4.5}
+.nd .halo.novo{stroke:var(--novo);stroke-width:4.5}
+.swatches{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px;font-size:12.5px;color:var(--ink-2)}
+.swatches span{display:inline-flex;align-items:center;gap:5px}
+.swatches i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.figura{max-width:100%;border:1px solid var(--line);border-radius:10px;margin-top:10px;background:#fff}
+
+/* comparar / sobre */
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:500;color:var(--ink-3);font-size:12.5px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.barra{height:8px;border-radius:4px;background:var(--accent);min-width:3px}
+.tabwrap{overflow-x:auto}
+.texto{max-width:720px}
+.texto h3{margin:22px 0 6px;font-size:16px}
+.texto p,.texto li{color:var(--ink-2)}
+.texto code{background:var(--surface-2);padding:1px 5px;border-radius:4px;font-size:13px}
+kbd{border:1px solid var(--grid);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:500 12px "IBM Plex Sans",system-ui,sans-serif;background:var(--surface)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#161a22"/><g stroke="#8da2ff" stroke-width="1.6"><path d="M9 10 23 10M9 10 16 23M23 10 16 23"/></g><g fill="#fff"><circle cx="9" cy="10" r="3"/><circle cx="23" cy="10" r="3" fill="#f28e2b"/><circle cx="16" cy="23" r="3" fill="#76b7b2"/></g></svg>
+      <div><b>Sudoku</b><span>resolvido por coloração de grafos</span></div>
+    </div>
+    <nav id="nav">
+      <button data-v="jogar" class="on">Jogar</button><button data-v="grafo">Grafo</button><button data-v="comparar">Comparar</button><button data-v="sobre">Sobre</button>
+    </nav>
+  </header>
+
+  <!-- ============ JOGAR ============ -->
+  <section id="v-jogar" class="jogo">
+    <div>
+      <div class="status">
+        <span class="tempo"><span id="tempo">00:00</span><button id="bPausa" aria-label="Pausar" data-ic="pause"></button></span>
+        <span><b id="nPistas">30</b> pistas</span>
+        <span>Erros <b id="nErros">0</b></span>
+        <span class="grow"></span>
+        <button class="btn" id="bNovoAbrir">Novo jogo</button>
+      </div>
+      <div class="panel" id="pNovo" hidden>
+        <h3>Novo jogo</h3>
+        <div class="chips" id="presets"></div>
+        <div class="row"><span>Pistas iniciais</span><b id="vPistas">30</b></div>
+        <input type="range" id="rPistas" min="17" max="81" value="30" aria-label="Quantidade de pistas">
+        <label class="opts" style="margin:6px 0 12px"><span style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="cUnica" checked> Garantir solução única</span></label>
+        <button class="btn primary block" id="bNovo">Gerar tabuleiro</button>
+        <p id="infoNovo"></p>
+      </div>
+      <div id="banner" class="banner" hidden>
+        <span id="bannerTxt"></span><button class="btn primary" id="bNovo2">Novo jogo</button>
+      </div>
+      <p class="aviso" id="aviso"></p>
+      <div class="boardwrap">
+        <div class="board" id="board" role="grid" aria-label="Tabuleiro de Sudoku"></div>
+        <div class="pausa" id="pausa"><span>Jogo pausado</span><button class="btn primary" id="bContinuar">Continuar</button></div>
+      </div>
+      <div class="leg"><span><b>5</b> pista</span><span style="color:var(--user)"><b>5</b> sua jogada</span><span style="color:var(--algo)"><b>5</b> algoritmo</span><span style="color:var(--err)"><b>5</b> conflito</span></div>
+
+      <div id="jogoCtl">
+        <div class="pad" id="pad"></div>
+        <div class="tools">
+          <button id="bNota" aria-pressed="false"><svg class="i" data-ic="pencil"></svg>Anotar</button>
+          <button id="bApagar"><svg class="i" data-ic="eraser"></svg>Apagar</button>
+          <button id="bDesfazer"><svg class="i" data-ic="undo"></svg>Desfazer</button>
+          <button id="bRefazer"><svg class="i" data-ic="redo"></svg>Refazer</button>
+          <button id="bDica"><svg class="i" data-ic="bulb"></svg>Dica</button>
+        </div>
+      </div>
+      <div id="solCtl" hidden>
+        <div class="panel" style="margin-top:14px">
+          <h3>Passo a passo da coloração</h3>
+          <div class="row"><span id="passoTxt">Passo 0 de 0</span><span id="passoCor" style="color:var(--ink-3);font-size:12.5px"></span></div>
+          <input type="range" id="rPasso" min="0" max="0" value="0" aria-label="Passo do algoritmo">
+          <div class="player">
+            <button class="btn" id="bPlay"><svg class="i" data-ic="play"></svg><span>Reproduzir</span></button>
+            <button class="btn" id="bZero">Reiniciar</button>
+            <select id="sVel" aria-label="Velocidade"><option value="320">1×</option><option value="90">4×</option><option value="22">16×</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="opts">
+        <label><input type="checkbox" id="cErros" checked> Destacar conflitos</label>
+        <label><input type="checkbox" id="cCor"> Colorir pelo número</label>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h3>Resolver por coloração de grafos</h3>
+        <p>Completa a coloração a partir das pistas do tabuleiro atual.</p>
+        <div class="seg" id="segAlg" style="margin:10px 0 12px"></div>
+        <button class="btn primary block" id="bResolver">Resolver</button>
+        <div id="resBox" hidden>
+          <div class="nums">
+            <div><small>Tempo</small><b id="mTempo">–</b></div>
+            <div><small>Tentativas</small><b id="mTent">–</b></div>
+            <div><small>Retrocessos</small><b id="mRetro">–</b></div>
+          </div>
+          <p id="resStatus"></p>
+          <p id="resValid"></p>
+          <button class="btn block" id="bVoltar" style="margin-top:8px">Voltar ao jogo</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Unicidade da solução</h3>
+        <p id="unicTxt">Verifica se o tabuleiro tem uma única coloração possível.</p>
+        <button class="btn block" id="bUnic">Verificar unicidade</button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ============ GRAFO ============ -->
+  <section id="v-grafo" hidden>
+    <div class="grafo">
+      <div>
+        <svg id="gsvg" viewBox="0 0 600 600" role="img" aria-label="Grafo do Sudoku">
+          <path id="gAll" fill="none" stroke="var(--grid)" stroke-width=".5" opacity=".55"></path>
+          <g id="gSel" fill="none" stroke="var(--accent)" stroke-width="1.6" opacity=".85"></g>
+          <g id="gNodes"></g>
+        </svg>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <div>
+        <div class="panel">
+          <h3>Vértices e arestas</h3>
+          <p>Cada célula é um vértice; duas células são ligadas por uma aresta se estão na mesma linha, coluna ou bloco 3×3. Toque num vértice para ver seus vizinhos.</p>
+          <div class="seg" id="segLayout" style="margin:10px 0"><button data-l="tabuleiro" class="on">Tabuleiro</button><button data-l="circular">Circular</button></div>
+          <label class="opts" style="margin:0"><span style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="cTodas"> Mostrar todas as 810 arestas</span></label>
+          <div class="nums" style="grid-template-columns:repeat(3,1fr)">
+            <div><small>Vértices</small><b>81</b></div><div><small>Arestas</small><b>810</b></div><div><small>Grau</small><b>20</b></div>
+          </div>
+          <p id="gInfo"></p>
+        </div>
+        <div class="panel">
+          <h3>Figura (NetworkX + Matplotlib)</h3>
+          <p>Gera, no servidor em Python, uma imagem do grafo no estado atual do tabuleiro.</p>
+          <button class="btn block" id="bPng">Gerar imagem</button>
+          <div id="figBox"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ COMPARAR ============ -->
+  <section id="v-comparar" hidden>
+    <div class="panel">
+      <h3>Comparação de algoritmos de coloração</h3>
+      <p>Executa os três algoritmos no tabuleiro atual (limite de 5 s cada). Tabuleiros com poucas pistas mostram melhor a diferença.</p>
+      <button class="btn primary" id="bComp">Executar comparação</button>
+      <div class="tabwrap" id="compBox" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- ============ SOBRE ============ -->
+  <section id="v-sobre" hidden>
+    <div class="texto">
+      <h3 style="margin-top:4px">Modelagem</h3>
+      <p>O tabuleiro é o grafo <b>G = (V, E)</b>. Cada uma das 81 células é um vértice; duas células são adjacentes quando estão na mesma linha, coluna ou bloco 3×3. Cada vértice tem grau 20 (8 na linha, 8 na coluna e 4 no bloco), o que dá 810 arestas. Os números de 1 a 9 são as nove cores e as pistas são vértices pré-coloridos. Resolver o Sudoku é estender essa pré-coloração a uma <b>coloração própria com 9 cores</b>.</p>
+      <h3>Algoritmo</h3>
+      <p><b>DSATUR + backtracking.</b> A saturação de um vértice é o número de cores diferentes já usadas pelos vizinhos. O algoritmo colore sempre o vértice mais saturado (o mais restrito), tenta as cores possíveis e, se algum vértice ficar sem cor disponível, desfaz a última escolha. A busca é completa: acha uma solução quando ela existe. Para comparação há também o backtracking sequencial (sem heurística) e o DSATUR guloso (sem retrocesso).</p>
+      <h3>Validação</h3>
+      <p>Depois de resolver, o programa confere as 810 arestas (nenhuma pode ligar vértices de mesma cor), se os 81 vértices têm cor e se as pistas foram preservadas. A unicidade é verificada contando soluções até encontrar a segunda.</p>
+      <h3>Como jogar</h3>
+      <ul>
+        <li>Toque (ou clique) numa célula e escolha o número no teclado numérico da tela, ou use o teclado do computador: <kbd>1</kbd>–<kbd>9</kbd>, setas, <kbd>Backspace</kbd> para apagar.</li>
+        <li><kbd>N</kbd> ou <kbd>Espaço</kbd> liga o modo de anotações; <kbd>Shift</kbd>+número anota sem trocar de modo.</li>
+        <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> desfaz, <kbd>Ctrl</kbd>+<kbd>Y</kbd> refaz, <kbd>H</kbd> pede uma dica.</li>
+        <li>A dica indica o vértice que o DSATUR escolheria agora, o mais restrito do tabuleiro (ou a célula selecionada, se estiver vazia).</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ---------- protocolo de componente do Streamlit ---------- */
+const post = m => window.parent.postMessage({isStreamlitMessage: true, ...m}, "*");
+const setValue = v => post({type: "streamlit:setComponentValue", value: v, dataType: "json"});
+let altura = 0;
+const ajustarAltura = () => {
+  const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+  if (h && h !== altura) { altura = h; post({type: "streamlit:setFrameHeight", height: h}); }
+};
+
+/* ---------- utilidades ---------- */
+const NV = 81;
+const PAL = ["#4e79a7","#f28e2b","#e15759","#76b7b2","#59a14f","#edc948","#b07aa1","#ff9da7","#9c755f"];
+const lum = h => { const c = [1,3,5].map(i => parseInt(h.substr(i,2),16)/255).map(v => v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055,2.4)); return .2126*c[0]+.7152*c[1]+.0722*c[2]; };
+const TXT = PAL.map(h => lum(h) > .35 ? "#161a22" : "#ffffff");
+const SOFT = PAL.map(h => { const c = [1,3,5].map(i => parseInt(h.substr(i,2),16)); return "rgb(" + c.map(v => Math.round(v*.62 + 255*.38)).join(",") + ")"; });
+const $ = (q, r = document) => r.querySelector(q);
+const $$ = (q, r = document) => [...r.querySelectorAll(q)];
+const ICON = {
+  pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  eraser: '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>'
+};
+const icone = (alvo, nome) => { alvo.setAttribute("class", "i"); alvo.setAttribute("viewBox", "0 0 24 24"); alvo.innerHTML = ICON[nome]; };
+$$("svg[data-ic]").forEach(s => icone(s, s.dataset.ic));
+const trocarIcone = (btn, nome) => { let s = $("svg", btn); if (!s) { s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); btn.prepend(s); } icone(s, nome); };
+trocarIcone($("#bPausa"), "pause");
+const fmtTempo = s => s < 1 ? (s*1000).toFixed(2).replace(".", ",") + " ms" : s.toFixed(2).replace(".", ",") + " s";
+const fmtInt = n => n.toLocaleString("pt-BR");
+const mmss = t => String(Math.floor(t/60)).padStart(2,"0") + ":" + String(t%60).padStart(2,"0");
+const SVGNS = "http://www.w3.org/2000/svg";
+
+/* ---------- estado ---------- */
+const S = {view: "jogar", sel: 0, modoNota: false, user: Array(NV).fill(0), notes: Array(NV).fill(0), hist: [], fut: [],
+  tempo: 0, pausado: false, venceu: false, erros: 0, dicas: 0, res: null, resId: null, passo: 0, tocando: false, vel: 320,
+  cor: false, mostrarErros: true, alg: "dsatur_bt", nUI: 30, unicaUI: true, versao: null,
+  layout: "tabuleiro", todas: false, unic: undefined, unicId: null, comp: null, compId: null, png: null, pngId: null,
+  dicaId: null, msgId: null, info: null};
+let A = null, viz = null, pistas = Array(NV).fill(0), cells = [], nodes = [], POS = {};
+
+/* ---------- fila de eventos para o Python ---------- */
+const fila = []; let voo = null; let cont = 0; const base = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function enviar(ev, coalescer) {
+  ev.uid = base + "-" + (++cont);
+  if (coalescer) { for (let i = fila.length - 1; i >= 0; i--) if (fila[i].acao === ev.acao) fila.splice(i, 1); }
+  fila.push(ev); despachar(); atualizarBotoes();
+}
+function despachar() { if (voo || !fila.length) return; voo = fila.shift(); voo.t = Date.now(); setValue(voo); }
+const ocupado = a => (voo && voo.acao === a) || fila.some(e => e.acao === a);
+setInterval(() => { if (voo && Date.now() - voo.t > 30000) { voo = null; despachar(); atualizarBotoes(); } }, 1000);
+let tSync = null;
+function agendarSync() { clearTimeout(tSync); tSync = setTimeout(sincronizar, 700); }
+function sincronizar() { clearTimeout(tSync); enviar({acao: "sync", user: S.user, notas: S.notes, tempo: S.tempo, erros: S.erros, dicas: S.dicas}, true); }
+
+/* ---------- recepção de dados ---------- */
+window.addEventListener("message", e => { if (e.data && e.data.type === "streamlit:render") onRender(e.data.args); });
+function onRender(args) {
+  const primeiro = !A; A = args;
+  if (primeiro) { S.nUI = A.n_pistas || 30; montar(); }
+  if (S.versao !== A.versao) adotar();
+  if (A.res && A.res.id !== S.resId) { S.res = A.res; S.resId = A.res.id; S.passo = A.res.ordem.length; S.tocando = false; }
+  if (A.unic && A.unic.id !== S.unicId) { S.unicId = A.unic.id; S.unic = A.unic.valor; }
+  if (A.comp && A.comp.id !== S.compId) { S.compId = A.comp.id; S.comp = A.comp.linhas; }
+  if (A.png && A.png.id !== S.pngId) { S.pngId = A.png.id; S.png = A.png.b64; }
+  if (A.dica && A.dica.id !== S.dicaId) { S.dicaId = A.dica.id; aplicarDica(A.dica); }
+  if (A.msg && A.msg.id !== S.msgId) { S.msgId = A.msg.id; aviso(A.msg.texto); }
+  if (voo && A.ack === voo.uid) { voo = null; despachar(); }
+  atualizar();
+}
+function adotar() {
+  S.versao = A.versao; pistas = A.pistas.slice(); S.user = A.user.slice(); S.notes = A.notas.slice();
+  S.tempo = A.tempo; S.erros = A.stats.erros; S.dicas = A.stats.dicas; S.info = A.info;
+  S.hist = []; S.fut = []; S.venceu = false; S.pausado = false; S.res = null; S.tocando = false;
+  S.unic = undefined; S.comp = null; S.png = null;
+  const v = valores().v; const livre = v.findIndex(x => !x); S.sel = livre < 0 ? 0 : livre;
+}
+
+/* ---------- valores exibidos ---------- */
+function algoAte() {
+  const m = new Array(NV).fill(0);
+  if (S.res) for (let k = 0; k < S.passo; k++) { const v = S.res.ordem[k]; m[v] = S.res.cores[v]; }
+  return m;
+}
+function valores() {
+  const v = new Array(NV).fill(0), k = new Array(NV).fill(""), al = S.res ? algoAte() : null;
+  for (let i = 0; i < NV; i++) {
+    if (pistas[i]) { v[i] = pistas[i]; k[i] = "clue"; }
+    else if (al) { v[i] = al[i]; k[i] = al[i] ? "algo" : ""; }
+    else { v[i] = S.user[i]; k[i] = v[i] ? "user" : ""; }
+  }
+  return {v, k};
+}
+function emConflito(v) {
+  const e = new Array(NV).fill(false);
+  for (let i = 0; i < NV; i++) if (v[i]) for (const j of viz[i]) if (v[j] === v[i]) { e[i] = true; break; }
+  return e;
+}
+const novoIdx = () => (S.res && S.passo > 0) ? S.res.ordem[S.passo - 1] : -1;
+
+/* ---------- montagem ---------- */
+function montar() {
+  viz = Array.from({length: NV}, () => []);
+  A.grafo.arestas.forEach(([u, v]) => { viz[u].push(v); viz[v].push(u); });
+  const b = $("#board");
+  for (let i = 0; i < NV; i++) {
+    const r = Math.floor(i / 9), c = i % 9, d = document.createElement("div");
+    d.className = "c" + (c % 3 === 2 && c < 8 ? " rx" : "") + (r % 3 === 2 && r < 8 ? " by" : "") + (c === 8 ? " cx" : "") + (r === 8 ? " cy" : "");
+    d.setAttribute("role", "gridcell"); d.dataset.i = i;
+    d.innerHTML = '<span class="v"></span><span class="nt"></span>';
+    d.addEventListener("click", () => selecionar(i));
+    b.appendChild(d); cells.push(d);
+  }
+  const pad = $("#pad");
+  for (let d = 1; d <= 9; d++) {
+    const x = document.createElement("button"); x.dataset.d = d; x.innerHTML = d + "<small></small>";
+    x.addEventListener("click", () => entrada(d)); pad.appendChild(x);
+  }
+  [["Fácil", 45], ["Médio", 35], ["Difícil", 28], ["Extremo", 22], ["Mínimo", 17]].forEach(([nome, n]) => {
+    const x = document.createElement("button"); x.textContent = nome + " · " + n; x.dataset.n = n;
+    x.addEventListener("click", () => definirN(n)); $("#presets").appendChild(x);
+  });
+  for (const [k, nome] of Object.entries(A.algs)) {
+    const x = document.createElement("button"); x.dataset.k = k; x.textContent = {dsatur_bt: "DSATUR + BT", bt_simples: "BT simples", dsatur_guloso: "DSATUR guloso"}[k] || nome;
+    x.title = nome; x.addEventListener("click", () => { S.alg = k; atualizar(); }); $("#segAlg").appendChild(x);
+  }
+  // grafo (SVG)
+  POS.tabuleiro = Array.from({length: NV}, (_, i) => [46 + (i % 9) * 63.5, 46 + Math.floor(i / 9) * 63.5]);
+  POS.circular = A.grafo.circular.map(([x, y]) => [300 + 262 * x, 300 - 262 * y]);
+  const g = $("#gNodes");
+  for (let i = 0; i < NV; i++) {
+    const n = document.createElementNS(SVGNS, "g"); n.setAttribute("class", "nd");
+    n.innerHTML = '<circle class="halo" r="0"></circle><circle class="main" r="21"></circle><text></text>';
+    n.addEventListener("click", () => selecionar(i)); g.appendChild(n); nodes.push(n);
+  }
+  $("#swatches").innerHTML = PAL.map((c, i) => `<span><i style="background:${c}"></i>${i + 1}</span>`).join("") + '<span><i style="background:transparent;border:2px solid var(--ink)"></i>pista</span>';
+  new ResizeObserver(ajustarAltura).observe(document.body);
+  post({type: "streamlit:setFrameHeight", height: 600});
+}
+
+/* ---------- ações do jogo ---------- */
+function selecionar(i) { S.sel = i; atualizar(); }
+function snap() { S.hist.push({u: S.user.slice(), n: S.notes.slice(), e: S.erros}); if (S.hist.length > 300) S.hist.shift(); S.fut = []; }
+function jogoAtivo() { return !S.res && !S.venceu && !S.pausado; }
+function entrada(d) { if (!jogoAtivo()) return; S.modoNota ? nota(d) : colocar(d); }
+function colocar(d) {
+  const i = S.sel;
+  if (pistas[i]) return aviso("Essa célula é uma pista fixa.");
+  if (S.user[i] === d) return apagar();
+  snap(); S.user[i] = d; S.notes[i] = 0;
+  for (const j of viz[i]) S.notes[j] &= ~(1 << (d - 1));
+  if (viz[i].some(j => (pistas[j] || S.user[j]) === d)) S.erros++;
+  checarVitoria(); atualizar(); agendarSync();
+}
+function nota(d) {
+  const i = S.sel;
+  if (pistas[i]) return aviso("Essa célula é uma pista fixa.");
+  if (S.user[i]) return aviso("Apague o número para fazer anotações nesta célula.");
+  snap(); S.notes[i] ^= 1 << (d - 1); atualizar(); agendarSync();
+}
+function apagar() {
+  if (!jogoAtivo()) return; const i = S.sel;
+  if (pistas[i]) return aviso("Essa célula é uma pista fixa.");
+  if (!S.user[i] && !S.notes[i]) return;
+  snap(); S.user[i] = 0; S.notes[i] = 0; atualizar(); agendarSync();
+}
+function desfazer() { if (!jogoAtivo() || !S.hist.length) return; S.fut.push({u: S.user.slice(), n: S.notes.slice(), e: S.erros}); const h = S.hist.pop(); S.user = h.u; S.notes = h.n; S.erros = h.e; atualizar(); agendarSync(); }
+function refazer() { if (!jogoAtivo() || !S.fut.length) return; S.hist.push({u: S.user.slice(), n: S.notes.slice(), e: S.erros}); const h = S.fut.pop(); S.user = h.u; S.notes = h.n; S.erros = h.e; atualizar(); agendarSync(); }
+function checarVitoria() {
+  const {v} = valores();
+  if (v.every(x => x) && !emConflito(v).some(x => x)) { S.venceu = true; sincronizar(); }
+}
+function pedirDica() {
+  if (!jogoAtivo()) return;
+  const {v} = valores();
+  if (v.every(x => x)) return aviso("O tabuleiro já está completo.");
+  enviar({acao: "dica", user: S.user, sel: S.sel});
+  aviso("Calculando dica…");
+}
+function aplicarDica(d) {
+  if (d.erro) {
+    return aviso({conflito: "Há números em conflito. Corrija-os antes de pedir uma dica.",
+      sem_solucao: "Com as jogadas atuais o tabuleiro não tem solução. Desfaça alguma jogada.",
+      tempo: "A dica demorou demais. Tente novamente.", completo: "O tabuleiro já está completo."}[d.erro] || "Não foi possível gerar a dica.");
+  }
+  snap(); S.user[d.cell] = d.value; S.notes[d.cell] = 0; S.dicas++; S.sel = d.cell;
+  for (const j of viz[d.cell]) S.notes[j] &= ~(1 << (d.value - 1));
+  const l = Math.floor(d.cell / 9) + 1, c = d.cell % 9 + 1;
+  aviso(`Dica: linha ${l}, coluna ${c} = ${d.value}. ` + (d.restr === 1 ? "Era a única cor possível para esse vértice." : `Esse vértice tinha ${d.restr} cores possíveis; era o mais restrito.`), true);
+  checarVitoria(); agendarSync();
+}
+let tAviso = null;
+function aviso(t, forte) { const a = $("#aviso"); a.textContent = t; a.className = "aviso" + (forte ? " forte" : ""); clearTimeout(tAviso); tAviso = setTimeout(() => { a.textContent = ""; }, 6000); }
+function definirN(n) { S.nUI = n; if (n < 22) S.unicaUI = false; atualizar(); }
+
+/* ---------- teclado ---------- */
+document.addEventListener("keydown", e => {
+  if (S.view !== "jogar" || !A) return;
+  if (e.target.tagName === "SELECT") return;
+  if (e.ctrlKey || e.metaKey) {
+    const k = e.key.toLowerCase();
+    if (k === "z") { e.preventDefault(); e.shiftKey ? refazer() : desfazer(); } else if (k === "y") { e.preventDefault(); refazer(); }
+    return;
+  }
+  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (m) { e.preventDefault(); const d = +m[1]; if (!jogoAtivo()) return; e.shiftKey ? nota(d) : entrada(d); return; }
+  const mov = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9};
+  if (e.key in mov) {
+    e.preventDefault(); const r = Math.floor(S.sel / 9), c = S.sel % 9, d = mov[e.key];
+    if (d === -1 && c > 0 || d === 1 && c < 8 || d === -9 && r > 0 || d === 9 && r < 8) { S.sel += d; atualizar(); }
+    return;
+  }
+  if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") { e.preventDefault(); apagar(); }
+  else if (e.key === "n" || e.key === "N" || e.key === " ") { e.preventDefault(); S.modoNota = !S.modoNota; atualizar(); }
+  else if (e.key === "h" || e.key === "H") pedirDica();
+});
+
+/* ---------- cronômetro ---------- */
+setInterval(() => {
+  if (!A || S.res || S.venceu || S.pausado || document.hidden) return;
+  S.tempo++; $("#tempo").textContent = mmss(S.tempo);
+}, 1000);
+document.addEventListener("visibilitychange", () => { if (document.hidden && A) sincronizar(); });
+
+/* ---------- passo a passo ---------- */
+let tPlay = null;
+function tocar() {
+  clearInterval(tPlay); if (!S.tocando) return;
+  tPlay = setInterval(() => {
+    if (!S.res || S.passo >= S.res.ordem.length) { S.tocando = false; clearInterval(tPlay); atualizar(); return; }
+    S.passo++; atualizar();
+  }, S.vel);
+}
+
+/* ---------- renderização ---------- */
+function atualizarBotoes() {
+  if (!A) return;
+  const oc = a => ocupado(a);
+  $("#bResolver").disabled = oc("resolver"); $("#bResolver").textContent = oc("resolver") ? "Resolvendo…" : "Resolver";
+  $("#bNovo").disabled = oc("novo"); $("#bNovo").textContent = oc("novo") ? "Gerando…" : "Gerar tabuleiro";
+  $("#bUnic").disabled = oc("unic"); $("#bUnic").textContent = oc("unic") ? "Verificando…" : "Verificar unicidade";
+  $("#bComp").disabled = oc("comparar"); $("#bComp").textContent = oc("comparar") ? "Executando…" : "Executar comparação";
+  $("#bPng").disabled = oc("png"); $("#bPng").textContent = oc("png") ? "Gerando…" : "Gerar imagem";
+  $("#bDica").disabled = oc("dica") || !jogoAtivo();
+}
+function atualizar() {
+  if (!A || !viz) return;
+  const {v, k} = valores(), err = emConflito(v), selv = v[S.sel], pv = new Set(viz[S.sel]), nv = novoIdx();
+  // tabuleiro
+  cells.forEach((c, i) => {
+    let cl = c.className.replace(/ (clue|user|algo|peer|same|sel|err|novo|cor)\b/g, "");
+    if (k[i]) cl += " " + k[i];
+    if (i === S.sel) cl += " sel"; else if (pv.has(i)) cl += " peer";
+    if (selv && v[i] === selv && i !== S.sel) cl += " same";
+    if (S.mostrarErros && err[i]) cl += " err";
+    if (i === nv) cl += " novo";
+    const colorir = S.cor && v[i];
+    if (colorir) cl += " cor";
+    c.className = cl; c.style.background = colorir && i !== S.sel ? SOFT[v[i] - 1] : "";
+    c.firstChild.textContent = v[i] || "";
+    const nt = c.lastChild;
+    if (!v[i] && S.notes[i] && !S.res) {
+      let h = ""; for (let d = 1; d <= 9; d++) h += "<i>" + ((S.notes[i] >> (d - 1)) & 1 ? d : "") + "</i>"; nt.innerHTML = h;
+    } else if (nt.innerHTML) nt.innerHTML = "";
+    const l = Math.floor(i / 9) + 1, co = i % 9 + 1;
+    c.setAttribute("aria-label", `Linha ${l}, coluna ${co}, ` + (v[i] ? `valor ${v[i]}${k[i] === "clue" ? ", pista" : ""}` : "vazia"));
+  });
+  $("#board").classList.toggle("p", S.pausado); $("#pausa").classList.toggle("on", S.pausado);
+  // barra de status
+  $("#tempo").textContent = mmss(S.tempo); $("#nErros").textContent = S.erros;
+  $("#nPistas").textContent = pistas.filter(x => x).length;
+  trocarIcone($("#bPausa"), S.pausado ? "play" : "pause"); $("#bPausa").disabled = !!S.res || S.venceu;
+  // teclado numérico
+  const cnt = new Array(10).fill(0); v.forEach(x => { if (x) cnt[x]++; });
+  $$("#pad button").forEach(b => { const d = +b.dataset.d, r = 9 - cnt[d]; $("small", b).textContent = r > 0 ? r : "✓"; b.disabled = r <= 0 || !jogoAtivo(); });
+  $("#bNota").setAttribute("aria-pressed", S.modoNota); $("#bNota").disabled = !jogoAtivo();
+  $("#bApagar").disabled = !jogoAtivo(); $("#bDesfazer").disabled = !jogoAtivo() || !S.hist.length; $("#bRefazer").disabled = !jogoAtivo() || !S.fut.length;
+  $("#cErros").checked = S.mostrarErros; $("#cCor").checked = S.cor;
+  // modo jogo x modo solução
+  $("#jogoCtl").hidden = !!S.res; $("#solCtl").hidden = !S.res;
+  // banner de conclusão
+  $("#banner").hidden = !S.venceu;
+  if (S.venceu) $("#bannerTxt").innerHTML = `<b>Tabuleiro concluído</b> em ${mmss(S.tempo)} · ${S.erros} erro(s) · ${S.dicas} dica(s). É uma coloração própria com 9 cores.`;
+  // novo jogo
+  $("#rPistas").value = S.nUI; $("#vPistas").textContent = S.nUI; $("#cUnica").checked = S.unicaUI;
+  $$("#presets button").forEach(b => b.classList.toggle("on", +b.dataset.n === S.nUI));
+  const inf = S.info; let t = "";
+  if (inf) { t = inf.unica ? `Último tabuleiro: ${inf.real} pistas, solução única.` : `Último tabuleiro: ${inf.real} pistas sorteadas (pode haver mais de uma solução).`;
+    if (inf.unica && inf.real !== inf.pedido) t += ` Com solução única, o mínimo obtido para ${inf.pedido} pistas foi ${inf.real}.`; }
+  $("#infoNovo").textContent = t;
+  // resolver
+  $$("#segAlg button").forEach(b => b.classList.toggle("on", b.dataset.k === S.alg));
+  $("#resBox").hidden = !S.res;
+  if (S.res) {
+    const r = S.res;
+    $("#mTempo").textContent = fmtTempo(r.tempo); $("#mTent").textContent = fmtInt(r.tentativas); $("#mRetro").textContent = fmtInt(r.retrocessos);
+    $("#resStatus").innerHTML = `<b class="${r.ok ? "ok" : "bad"}">${r.ok ? "Resolvido" : "Não resolvido"}</b> · ${r.nome}` + (r.ok ? "" : `<br>${r.status}`);
+    $("#resValid").textContent = r.valid ? `Validação: ${r.valid.coloridos}/81 vértices coloridos, ${r.valid.arestas_ruins} de 810 arestas com cores iguais, pistas preservadas: ${r.valid.pistas_ok ? "sim" : "não"}.` : "";
+    const n = r.ordem.length; $("#rPasso").max = n; $("#rPasso").value = S.passo;
+    $("#passoTxt").textContent = `Passo ${S.passo} de ${n}`;
+    const last = novoIdx(); $("#passoCor").textContent = last >= 0 ? `último: linha ${Math.floor(last / 9) + 1}, coluna ${last % 9 + 1} → ${r.cores[last]}` : "";
+    const pb = $("#bPlay"); trocarIcone(pb, S.tocando ? "pause" : "play"); $("span", pb).textContent = S.tocando ? "Pausar" : "Reproduzir";
+  }
+  const u = S.unic; $("#unicTxt").textContent = u === undefined ? "Verifica se o tabuleiro tem uma única coloração possível." :
+    u === null ? "Não foi possível decidir dentro do limite de busca." : u === 1 ? "Solução única: só existe uma coloração que respeita as pistas." :
+    u >= 2 ? "Há mais de uma solução. Com poucas pistas sorteadas isso é esperado; o algoritmo encontra uma delas." : "Nenhuma solução: as pistas são incompatíveis.";
+  atualizarBotoes();
+  if (S.view === "grafo") renderGrafo(v, k, nv);
+  if (S.view === "comparar") renderComparar();
+  ajustarAltura();
+}
+
+/* ---------- grafo ---------- */
+function curva(a, b, P) {
+  const [x1, y1] = P[a], [x2, y2] = P[b], dx = x2 - x1, dy = y2 - y1;
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${((x1 + x2) / 2 - dy * .2).toFixed(1)} ${((y1 + y2) / 2 + dx * .2).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+}
+function renderGrafo(v, k, nv) {
+  const P = POS[S.layout], circ = S.layout === "circular", pv = new Set(viz[S.sel]);
+  nodes.forEach((n, i) => {
+    n.style.transform = `translate(${P[i][0]}px,${P[i][1]}px)`;
+    const c = $(".main", n), h = $(".halo", n), t = $("text", n), rr = circ ? 9.5 : 21;
+    const est = i === nv ? "novo" : i === S.sel ? "sel" : pv.has(i) ? "viz" : "";
+    c.setAttribute("r", rr); c.style.fill = v[i] ? PAL[v[i] - 1] : "var(--surface)";
+    h.setAttribute("r", est ? rr + (circ ? 3.5 : 5.5) : 0); h.setAttribute("class", "halo " + est);
+    t.textContent = v[i] || ""; t.style.fill = v[i] ? TXT[v[i] - 1] : "var(--ink)"; t.style.fontSize = circ ? "9px" : "16px";
+    n.setAttribute("class", "nd" + (k[i] === "clue" ? " pista" : ""));
+  });
+  let d = ""; if (S.todas) for (let i = 0; i < NV; i++) for (const j of viz[i]) if (j > i) d += `M${P[i][0].toFixed(1)} ${P[i][1].toFixed(1)}L${P[j][0].toFixed(1)} ${P[j][1].toFixed(1)}`;
+  $("#gAll").setAttribute("d", d);
+  $("#gSel").innerHTML = viz[S.sel].map(j => `<path d="${curva(S.sel, j, P)}"/>`).join("");
+  $$("#gNodes .nd").forEach((n, i) => { if (i === S.sel) n.parentNode.appendChild(n); });
+  const l = Math.floor(S.sel / 9) + 1, c = S.sel % 9 + 1;
+  $("#gInfo").innerHTML = `Vértice selecionado: <b>linha ${l}, coluna ${c}</b> (v = ${S.sel}). ` + (v[S.sel] ? `Cor atual: <b>${v[S.sel]}</b>. ` : "Ainda sem cor. ") +
+    `Tem 20 vizinhos (8 na linha, 8 na coluna, 4 no bloco): nenhum deles pode ter a mesma cor.`;
+  $("#figBox").innerHTML = S.png ? `<img class="figura" alt="Figura do grafo gerada com NetworkX e Matplotlib" src="data:image/png;base64,${S.png}"><p><a download="grafo-sudoku.png" href="data:image/png;base64,${S.png}" style="color:var(--accent)">Salvar imagem</a></p>` : "";
+  $$("#segLayout button").forEach(b => b.classList.toggle("on", b.dataset.l === S.layout)); $("#cTodas").checked = S.todas;
+}
+function renderComparar() {
+  const box = $("#compBox");
+  if (!S.comp) { box.innerHTML = '<p style="color:var(--ink-3)">Ainda não foi executada neste tabuleiro.</p>'; return; }
+  const max = Math.max(...S.comp.map(r => r.tempo_ms), 1e-6), lg = x => Math.log10(Math.max(x, .01)) + 2.1, mx = lg(max);
+  box.innerHTML = "<table><thead><tr><th>Algoritmo</th><th>Resultado</th><th class='n'>Tempo</th><th style='width:26%'></th><th class='n'>Tentativas</th><th class='n'>Retrocessos</th></tr></thead><tbody>" +
+    S.comp.map(r => `<tr><td>${r.nome}</td><td class="${r.ok ? "ok" : "bad"}">${r.ok ? "Resolveu" : r.status}</td><td class="n">${fmtTempo(r.tempo_ms / 1000)}</td><td><div class="barra" style="width:${Math.max(3, 100 * lg(r.tempo_ms) / mx)}%"></div></td><td class="n">${fmtInt(r.tentativas)}</td><td class="n">${fmtInt(r.retrocessos)}</td></tr>`).join("") +
+    "</tbody></table><p style='font-size:12.5px;color:var(--ink-3)'>As barras usam escala logarítmica.</p>";
+}
+function mostrar(v) {
+  S.view = v;
+  $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  ["jogar", "grafo", "comparar", "sobre"].forEach(n => { $("#v-" + n).hidden = n !== v; });
+  atualizar();
+}
+
+/* ---------- ligações dos controles ---------- */
+$("#nav").addEventListener("click", e => { if (e.target.dataset.v) mostrar(e.target.dataset.v); });
+$("#bPausa").onclick = () => { S.pausado = !S.pausado; atualizar(); };
+$("#bContinuar").onclick = () => { S.pausado = false; atualizar(); };
+$("#bNovoAbrir").onclick = () => { const p = $("#pNovo"); p.hidden = !p.hidden; ajustarAltura(); };
+const gerar = () => { S.pausado = false; enviar({acao: "novo", n: S.nUI, unica: S.unicaUI}); $("#pNovo").hidden = true; };
+$("#bNovo").onclick = gerar; $("#bNovo2").onclick = gerar;
+$("#rPistas").oninput = e => { S.nUI = +e.target.value; if (S.nUI < 22) S.unicaUI = false; atualizar(); };
+$("#cUnica").onchange = e => { S.unicaUI = e.target.checked; };
+$("#bNota").onclick = () => { S.modoNota = !S.modoNota; atualizar(); };
+$("#bApagar").onclick = apagar; $("#bDesfazer").onclick = desfazer; $("#bRefazer").onclick = refazer; $("#bDica").onclick = pedirDica;
+$("#cErros").onchange = e => { S.mostrarErros = e.target.checked; atualizar(); };
+$("#cCor").onchange = e => { S.cor = e.target.checked; atualizar(); };
+$("#bResolver").onclick = () => { S.tocando = false; enviar({acao: "resolver", alg: S.alg}); };
+$("#bVoltar").onclick = () => { S.res = null; S.tocando = false; enviar({acao: "voltar"}); atualizar(); };
+$("#bUnic").onclick = () => enviar({acao: "unic"});
+$("#rPasso").oninput = e => { S.passo = +e.target.value; S.tocando = false; tocar(); atualizar(); };
+$("#bPlay").onclick = () => { if (!S.res) return; if (S.passo >= S.res.ordem.length) S.passo = 0; S.tocando = !S.tocando; tocar(); atualizar(); };
+$("#bZero").onclick = () => { S.passo = 0; S.tocando = false; tocar(); atualizar(); };
+$("#sVel").onchange = e => { S.vel = +e.target.value; tocar(); };
+$("#segLayout").addEventListener("click", e => { if (e.target.dataset.l) { S.layout = e.target.dataset.l; atualizar(); } });
+$("#cTodas").onchange = e => { S.todas = e.target.checked; atualizar(); };
+$("#bPng").onclick = () => { const {v} = valores(); enviar({acao: "png", valores: v, layout: S.layout, destaque: S.sel, todas: S.todas}); };
+$("#bComp").onclick = () => enviar({acao: "comparar"});
+
+/* ---------- início ---------- */
+post({type: "streamlit:componentReady", apiVersion: 1});
+</script>
+</body>
+</html>
